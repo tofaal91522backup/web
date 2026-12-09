@@ -1,0 +1,229 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OS Lab — Two CT Papers with Answers</title><style>
+:root{color-scheme:light;--ink:#18273b;--blue:#1559b5}*{box-sizing:border-box}body{margin:0;background:#f1f5fa;color:var(--ink);font:16px/1.65 system-ui,sans-serif}header{background:#142b4b;color:white;padding:45px max(24px,calc((100% - 1050px)/2))}header p{color:#c9d9ef}.tag{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#9ecbff}main{max-width:1100px;margin:auto;padding:24px}nav{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}a{color:var(--blue)}nav a,button{background:white;border:1px solid #c5d4e7;border-radius:7px;padding:8px 14px;text-decoration:none;cursor:pointer}section,article,.intro{background:white;border:1px solid #dae3ef;border-radius:12px;padding:25px;margin-bottom:24px}h2,h3{line-height:1.3}h3{font-size:23px;margin-top:0}h4{margin-bottom:4px}.question{border-left:4px solid var(--blue);padding:12px 18px;background:#eef5ff}.example{background:#eff9f3;padding:14px;border-radius:7px}.codebar{display:flex;gap:15px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#e6edf7;border-radius:8px 8px 0 0}.codebar span{margin-right:auto}pre{margin:0;background:#102036;color:#e4edf8;padding:22px;overflow:auto;border-radius:0 0 8px 8px;font-size:14px;line-height:1.6}code{font-family:Consolas,monospace}.run{font-size:14px}img{max-width:100%;height:auto;margin-top:15px}summary{cursor:pointer;color:var(--blue)}footer{text-align:center;padding:24px;color:#53647a}@media print{body{background:white;font-size:11px}header{padding:15px;color:black;background:white}header p{color:black}nav,button,.codebar a,details{display:none}main{padding:0}article{break-before:page;border:0;padding:0}pre{white-space:pre-wrap;color:black;background:#f5f5f5;font-size:10px}section{border:0}.intro{border:0}}
+.line-table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid #d5dfed;padding:12px;text-align:left;vertical-align:top}th{background:#eaf1fb}td:nth-child(2){min-width:260px;white-space:pre-wrap;overflow-wrap:anywhere}td:nth-child(3){min-width:290px}.viva{padding:12px 0;border-bottom:1px solid #dbe4ef}.viva summary{font-weight:650}.viva p{margin:8px 0}#bangla-fork{line-height:1.95}#bangla-fork .tag{color:#1559b5}@media print{.line-table{overflow:visible}table{font-size:9px}td:nth-child(2),td:nth-child(3){min-width:0}.viva{display:block}tr{break-inside:avoid}#bangla-fork{break-before:page}}</style></head><body><header><div class="tag">Operating System Lab · CSE-3242</div><h1>Two CT Papers — Questions & Answers</h1><p>Six complete C solutions, explanations, example checks, and the original question papers.</p></header><main><nav><a href="#ct1">CT 1: Fork · Round Robin · LRU</a><a href="#ct2">CT 2: Two children · SRTF · Banker</a><a href="#bangla-fork">বাংলা ব্যাখ্যা ও Viva</a><button onclick="window.print()">Print / Save as PDF</button></nav><div class="intro"><strong>How to use:</strong> Read the question, review the explanation, then copy or download its C program. Compile with GCC on Linux or WSL; fork() requires a POSIX environment. Scheduling inputs use integer times. The sample checks are expected results for study.<p>The CT labels identify the two attached images. Their printed date is preserved. CT 2 also lists Viva: 2.50 marks. The existing folder has related examples for fork, Round Robin, SRTF, and Banker; these answers include the missing LRU solution and the required fork variations.</p></div><section id="ct1"><h2>CT 1 · Question paper 1</h2><p>CSE-3242 · Operating System Lab · 28/04/2026 · Time: 3 hours · Header marks: 17.5</p><details><summary>View original question paper</summary><a href="ct-assets/ct-1.png"><img src="ct-assets/ct-1.png" alt="Original CT 1 question paper"></a></details></section><article id="ct1-q1"><h3>Q1. One child process using fork()</h3><p class="question">Write a C program that creates a child process using fork(). Print the parent PID, child PID, numbers 1 to 5 from the parent, and numbers 6 to 10 from the child.</p><h4>Answer</h4><p>fork() returns 0 in the child and the child PID in the parent. waitpid() lets the parent wait for its child. Output order may vary because both processes run concurrently.</p><p class="example"><strong>Check:</strong> PIDs vary on each run. Parent prints 1–5; child prints 6–10.</p><div class="codebar"><span>fork-one.c · C</span><button onclick="copyCode(this)">Copy code</button><a href="ct-assets/fork-one.c" download>Download code</a></div><pre><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;sys/wait.h&gt;
+
+int main(void) {
+    pid_t child = fork();
+    if (child &lt; 0) { perror(&quot;fork&quot;); return 1; }
+    if (child == 0) {
+        printf(&quot;Child PID: %ld, Parent PID: %ld\n&quot;,
+               (long)getpid(), (long)getppid());
+        for (int i = 6; i &lt;= 10; i++) printf(&quot;Child: %d\n&quot;, i);
+        return 0;
+    }
+    printf(&quot;Parent PID: %ld, Child PID: %ld\n&quot;,
+           (long)getpid(), (long)child);
+    for (int i = 1; i &lt;= 5; i++) printf(&quot;Parent: %d\n&quot;, i);
+    waitpid(child, NULL, 0);
+    return 0;
+}</code></pre><p class="run">Compile: <code>gcc -std=c11 -Wall -Wextra fork-one.c -o fork-one</code><br>Run: <code>./fork-one</code></p></article><article id="ct1-q2"><h3>Q2. Round Robin scheduling</h3><p class="question">Implement Round Robin Scheduling using a user-defined time quantum. Display a Gantt chart, waiting time for each process, and turnaround time for each process.</p><h4>Answer</h4><p>Assumption: all processes arrive at time 0. Each ready process gets at most one quantum per turn. TAT = completion time − arrival time; WT = TAT − burst time.</p><p class="example"><strong>Check:</strong> For bursts 5, 3, 1 and quantum 2: P1 0–2, P2 2–4, P3 4–5, P1 5–7, P2 7–8, P1 8–9. WT = 4, 5, 4; TAT = 9, 8, 5.</p><div class="codebar"><span>round-robin.c · C</span><button onclick="copyCode(this)">Copy code</button><a href="ct-assets/round-robin.c" download>Download code</a></div><pre><code>#include &lt;stdio.h&gt;
+#define MAX 100
+
+int main(void) {
+    int n, bt[MAX], rem[MAX], q;
+    long long wt[MAX], tat[MAX];
+    long long time = 0;
+    printf(&quot;Number of processes (1-100): &quot;);
+    if (scanf(&quot;%d&quot;, &amp;n) != 1 || n &lt; 1 || n &gt; MAX) return 1;
+    for (int i = 0; i &lt; n; i++) {
+        printf(&quot;Burst time of P%d: &quot;, i + 1);
+        if (scanf(&quot;%d&quot;, &amp;bt[i]) != 1 || bt[i] &lt;= 0) return 1;
+        rem[i] = bt[i];
+    }
+    printf(&quot;Time quantum: &quot;);
+    if (scanf(&quot;%d&quot;, &amp;q) != 1 || q &lt;= 0) return 1;
+    /* All processes arrive at time 0; visit them in input order. */
+    int completed = 0;
+    printf(&quot;\nGantt chart (start -- process -- end):\n&quot;);
+    while (completed &lt; n) {
+        for (int i = 0; i &lt; n; i++) {
+            if (rem[i] == 0) continue;
+            int slice = rem[i] &lt; q ? rem[i] : q;
+            printf(&quot;%lld -- P%d -- &quot;, time, i + 1);
+            time += slice;
+            rem[i] -= slice;
+            printf(&quot;%lld\n&quot;, time);
+            if (rem[i] == 0) {
+                tat[i] = time;
+                wt[i] = tat[i] - bt[i];
+                completed++;
+            }
+        }
+    }
+    printf(&quot;\nProcess\tBT\tWT\tTAT\n&quot;);
+    for (int i = 0; i &lt; n; i++)
+        printf(&quot;P%d\t%d\t%lld\t%lld\n&quot;, i+1, bt[i], wt[i], tat[i]);
+    return 0;
+}</code></pre><p class="run">Compile: <code>gcc -std=c11 -Wall -Wextra round-robin.c -o round-robin</code><br>Run: <code>./round-robin</code></p></article><article id="ct1-q3"><h3>Q3. LRU page replacement</h3><p class="question">Implement the Least Recently Used (LRU) page replacement algorithm. Display frame status after each page reference and total page faults.</p><h4>Answer</h4><p>On a fault, fill an empty frame or replace the page whose most recent use is oldest. Update the last-use time on every reference, including hits.</p><p class="example"><strong>Check:</strong> For reference string 1 2 3 1 4 5 with 3 frames: [1 - -], [1 2 -], [1 2 3], [1 2 3], [1 4 3], [1 4 5]. Total faults = 5.</p><div class="codebar"><span>lru.c · C</span><button onclick="copyCode(this)">Copy code</button><a href="ct-assets/lru.c" download>Download code</a></div><pre><code>#include &lt;stdio.h&gt;
+#define MAX 100
+
+int main(void) {
+    int n, f, pages[MAX], frames[MAX], last[MAX], used = 0, faults = 0;
+    printf(&quot;Number of references (1-100): &quot;);
+    if (scanf(&quot;%d&quot;, &amp;n) != 1 || n &lt; 1 || n &gt; MAX) return 1;
+    printf(&quot;Reference string: &quot;);
+    for (int i = 0; i &lt; n; i++)
+        if (scanf(&quot;%d&quot;, &amp;pages[i]) != 1) return 1;
+    printf(&quot;Number of frames (1-100): &quot;);
+    if (scanf(&quot;%d&quot;, &amp;f) != 1 || f &lt; 1 || f &gt; MAX) return 1;
+    printf(&quot;Page\tFrames\tResult\n&quot;);
+    for (int t = 0; t &lt; n; t++) {
+        int slot = -1, hit = 0;
+        for (int j = 0; j &lt; used; j++)
+            if (frames[j] == pages[t]) { slot = j; hit = 1; break; }
+        if (!hit) {
+            faults++;
+            if (used &lt; f) slot = used++;
+            else {
+                slot = 0;
+                for (int j = 1; j &lt; f; j++)
+                    if (last[j] &lt; last[slot]) slot = j;
+            }
+            frames[slot] = pages[t];
+        }
+        last[slot] = t; /* Update on both hits and faults. */
+        printf(&quot;%d\t&quot;, pages[t]);
+        for (int j = 0; j &lt; f; j++) {
+            if (j &lt; used) printf(&quot;%d &quot;, frames[j]);
+            else printf(&quot;- &quot;);
+        }
+        printf(&quot;\t%s\n&quot;, hit ? &quot;Hit&quot; : &quot;Fault&quot;);
+    }
+    printf(&quot;Total page faults: %d\n&quot;, faults);
+    return 0;
+}</code></pre><p class="run">Compile: <code>gcc -std=c11 -Wall -Wextra lru.c -o lru</code><br>Run: <code>./lru</code></p></article><section id="ct2"><h2>CT 2 · Question paper 2</h2><p>CSE-3242 · Operating System Lab · 28/04/2026 · Time: 3 hours · Header marks: 17.5</p><details><summary>View original question paper</summary><a href="ct-assets/ct-2.png"><img src="ct-assets/ct-2.png" alt="Original CT 2 question paper"></a></details></section><article id="ct2-q1"><h3>Q1. Two child processes</h3><p class="question">Write a C program that creates two child processes from a parent. Print the parent PID and both child PIDs. Print numbers 1 to 5 from the first child and numbers 6 to 10 from the second child.</p><h4>Answer</h4><p>Only the parent reaches the second fork because the first child returns. This creates two siblings. The parent waits for both; output order can vary.</p><p class="example"><strong>Check:</strong> The parent reports two distinct child PIDs. First child prints 1–5; second child prints 6–10.</p><div class="codebar"><span>fork-two.c · C</span><button onclick="copyCode(this)">Copy code</button><a href="ct-assets/fork-two.c" download>Download code</a></div><pre><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;sys/wait.h&gt;
+
+int main(void) {
+    pid_t first = fork();
+    if (first &lt; 0) { perror(&quot;fork&quot;); return 1; }
+    if (first == 0) {
+        printf(&quot;First child PID: %ld, Parent PID: %ld\n&quot;,
+               (long)getpid(), (long)getppid());
+        for (int i = 1; i &lt;= 5; i++) printf(&quot;First child: %d\n&quot;, i);
+        return 0; /* Child must not reach the second fork. */
+    }
+    pid_t second = fork();
+    if (second &lt; 0) {
+        perror(&quot;fork&quot;); waitpid(first, NULL, 0); return 1;
+    }
+    if (second == 0) {
+        printf(&quot;Second child PID: %ld, Parent PID: %ld\n&quot;,
+               (long)getpid(), (long)getppid());
+        for (int i = 6; i &lt;= 10; i++) printf(&quot;Second child: %d\n&quot;, i);
+        return 0;
+    }
+    printf(&quot;Parent PID: %ld; Children: %ld, %ld\n&quot;,
+           (long)getpid(), (long)first, (long)second);
+    waitpid(first, NULL, 0);
+    waitpid(second, NULL, 0);
+    return 0;
+}</code></pre><p class="run">Compile: <code>gcc -std=c11 -Wall -Wextra fork-two.c -o fork-two</code><br>Run: <code>./fork-two</code></p></article><article id="ct2-q2"><h3>Q2. Shortest Remaining Time First (SRTF)</h3><p class="question">Write a program for Shortest Remaining Time First (SRTF) scheduling. Calculate waiting time and turnaround time for every process.</p><h4>Answer</h4><p>At each time unit, choose the arrived process with the smallest positive remaining time. Ties use input order. TAT = completion − arrival; WT = TAT − burst.</p><p class="example"><strong>Check:</strong> For (arrival, burst): P1=(0,7), P2=(2,4), P3=(4,1): completion times = 12, 7, 5; WT = 5, 1, 0; TAT = 12, 5, 1.</p><div class="codebar"><span>srtf.c · C</span><button onclick="copyCode(this)">Copy code</button><a href="ct-assets/srtf.c" download>Download code</a></div><pre><code>#include &lt;stdio.h&gt;
+#define MAX 100
+
+int main(void) {
+    int n, at[MAX], bt[MAX], rem[MAX], completed = 0;
+    long long time = 0, wt[MAX], tat[MAX];
+    printf(&quot;Number of processes (1-100): &quot;);
+    if (scanf(&quot;%d&quot;, &amp;n) != 1 || n &lt; 1 || n &gt; MAX) return 1;
+    for (int i = 0; i &lt; n; i++) {
+        printf(&quot;Arrival and burst time for P%d: &quot;, i+1);
+        if (scanf(&quot;%d%d&quot;, &amp;at[i], &amp;bt[i]) != 2 || at[i] &lt; 0 || bt[i] &lt;= 0)
+            return 1;
+        rem[i] = bt[i];
+    }
+    while (completed &lt; n) {
+        int best = -1;
+        for (int i = 0; i &lt; n; i++)
+            if (at[i] &lt;= time &amp;&amp; rem[i] &gt; 0 &amp;&amp;
+                (best == -1 || rem[i] &lt; rem[best])) best = i;
+        if (best == -1) { time++; continue; }
+        rem[best]--; /* Reconsider the shortest remaining job each unit. */
+        time++;
+        if (rem[best] == 0) {
+            completed++;
+            tat[best] = time - at[best];
+            wt[best] = tat[best] - bt[best];
+        }
+    }
+    printf(&quot;Process\tAT\tBT\tWT\tTAT\n&quot;);
+    for (int i = 0; i &lt; n; i++)
+        printf(&quot;P%d\t%d\t%d\t%lld\t%lld\n&quot;, i+1, at[i], bt[i], wt[i], tat[i]);
+    return 0;
+}</code></pre><p class="run">Compile: <code>gcc -std=c11 -Wall -Wextra srtf.c -o srtf</code><br>Run: <code>./srtf</code></p></article><article id="ct2-q3"><h3>Q3. Banker’s Algorithm</h3><p class="question">Implement Banker’s Algorithm for deadlock avoidance. Take Allocation, Maximum, and Available as input; determine whether the system is safe and display the safe sequence.</p><h4>Answer</h4><p>Need = Maximum − Allocation. Begin with Work = Available. Repeatedly choose an unfinished process whose Need ≤ Work, then add its Allocation to Work. If all finish, the state is safe. An unsafe state does not necessarily mean a deadlock already exists.</p><p class="example"><strong>Check:</strong> With 3 processes, 1 resource type, Allocation=[1,1,1], Maximum=[2,3,4], Available=[1]: a safe sequence is P0 → P1 → P2.</p><div class="codebar"><span>banker.c · C</span><button onclick="copyCode(this)">Copy code</button><a href="ct-assets/banker.c" download>Download code</a></div><pre><code>#include &lt;stdio.h&gt;
+#define MAX 100
+
+int main(void) {
+    int n, m, allocation[MAX][MAX], maximum[MAX][MAX];
+    long long work[MAX];
+    int finish[MAX] = {0}, sequence[MAX], count = 0;
+    printf(&quot;Number of processes and resource types (1-100 each): &quot;);
+    if (scanf(&quot;%d%d&quot;, &amp;n, &amp;m) != 2 || n &lt; 1 || n &gt; MAX || m &lt; 1 || m &gt; MAX)
+        return 1;
+    printf(&quot;Allocation matrix (row by row):\n&quot;);
+    for (int i = 0; i &lt; n; i++)
+        for (int j = 0; j &lt; m; j++)
+            if (scanf(&quot;%d&quot;, &amp;allocation[i][j]) != 1 || allocation[i][j] &lt; 0)
+                return 1;
+    printf(&quot;Maximum matrix (row by row):\n&quot;);
+    for (int i = 0; i &lt; n; i++)
+        for (int j = 0; j &lt; m; j++)
+            if (scanf(&quot;%d&quot;, &amp;maximum[i][j]) != 1 ||
+                maximum[i][j] &lt; allocation[i][j]) return 1;
+    printf(&quot;Available vector:\n&quot;);
+    for (int j = 0; j &lt; m; j++) {
+        int available;
+        if (scanf(&quot;%d&quot;, &amp;available) != 1 || available &lt; 0) return 1;
+        work[j] = available;
+    }
+    while (count &lt; n) {
+        int progress = 0;
+        for (int i = 0; i &lt; n; i++) {
+            if (finish[i]) continue;
+            int possible = 1;
+            for (int j = 0; j &lt; m; j++)
+                if (maximum[i][j] - allocation[i][j] &gt; work[j]) possible = 0;
+            if (possible) {
+                for (int j = 0; j &lt; m; j++) work[j] += allocation[i][j];
+                finish[i] = 1;
+                sequence[count++] = i;
+                progress = 1;
+            }
+        }
+        if (!progress) break;
+    }
+    if (count != n) printf(&quot;UNSAFE state: no safe sequence exists.\n&quot;);
+    else {
+        printf(&quot;SAFE state. Safe sequence: &quot;);
+        for (int i = 0; i &lt; n; i++)
+            printf(&quot;P%d%s&quot;, sequence[i], i == n-1 ? &quot;\n&quot; : &quot; -&gt; &quot;);
+    }
+    return 0;
+}</code></pre><p class="run">Compile: <code>gcc -std=c11 -Wall -Wextra banker.c -o banker</code><br>Run: <code>./banker</code></p></article><section id="bangla-fork" lang="bn"><div class="tag">বাংলা স্টাডি নোট · CT 1 · Question 1</div><h2>fork() — প্রতিটি লাইনের ব্যাখ্যা ও Viva</h2><p>প্রথম CT-এর প্রথম প্রশ্ন: একটি parent থেকে একটি child তৈরি করতে হবে। Parent 1–5 এবং child 6–10 print করবে। নিচের line number উপরের <strong>fork-one.c</strong> code-এর সঙ্গে হুবহু মিলে।</p><h3>আগে এই তিনটি কথা মনে রাখো</h3><ul><li><code>child &lt; 0</code> → fork ব্যর্থ।</li><li><code>child == 0</code> → এখন child process চলছে।</li><li><code>child &gt; 0</code> → এখন parent process চলছে; value-টি child-এর PID।</li></ul><h3>লাইন ধরে ব্যাখ্যা</h3><div class="line-table"><table><thead><tr><th>লাইন</th><th>Code</th><th>কী কাজ করে</th></tr></thead><tbody><tr><td>1</td><td><code>#include &lt;stdio.h&gt;</code></td><td>printf() ও perror() ব্যবহার করার জন্য standard input/output header যোগ করা হয়েছে।</td></tr><tr><td>2</td><td><code>#include &lt;stdlib.h&gt;</code></td><td>এটি standard library header। এই নির্দিষ্ট কোডে এর কোনো function ব্যবহার হয়নি, তাই এই লাইন বাদ দিলেও চলবে।</td></tr><tr><td>3</td><td><code>#include &lt;unistd.h&gt;</code></td><td>fork(), getpid() এবং getppid()-এর declaration দেয়। এগুলো POSIX function।</td></tr><tr><td>4</td><td><code>#include &lt;sys/wait.h&gt;</code></td><td>waitpid()-এর declaration এবং process-এর জন্য অপেক্ষা করার প্রয়োজনীয় সংজ্ঞা দেয়।</td></tr><tr><td>5</td><td><code>(blank line)</code></td><td>ফাঁকা লাইন—পড়তে সুবিধা হয়; program-এর কাজে কোনো পরিবর্তন হয় না।</td></tr><tr><td>6</td><td><code>int main(void) {</code></td><td>main() থেকে program শুরু হয়। int মানে শেষে একটি integer status ফেরত দেবে। void মানে কোনো argument নেয় না। { দিয়ে main-এর body শুরু।</td></tr><tr><td>7</td><td><code>    pid_t child = fork();</code></td><td>fork() একটি child process তৈরি করে। pid_t হলো process ID রাখার উপযুক্ত type। সফল হলে parent-এর child variable-এ নতুন child-এর PID থাকে; child process-এর একই variable-এ 0 থাকে। ব্যর্থ হলে −1 ফেরত দেয় এবং child তৈরি হয় না। দুই process-ই এই লাইনের পর থেকে চলতে থাকে।</td></tr><tr><td>8</td><td><code>    if (child &lt; 0) { perror(&quot;fork&quot;); return 1; }</code></td><td>child &lt; 0 হলে fork ব্যর্থ। perror(&quot;fork&quot;) ব্যর্থতার কারণ দেখায়। return 1 দিয়ে program failure status নিয়ে শেষ হয়। { } দিয়ে if-এর body ঘেরা।</td></tr><tr><td>9</td><td><code>    if (child == 0) {</code></td><td>child == 0 হলে এই process হলো child। তাই শুধু child এই block-এ ঢোকে। Parent-এর child variable positive হওয়ায় parent block-টি এড়িয়ে যায়।</td></tr><tr><td>10</td><td><code>        printf(&quot;Child PID: %ld, Parent PID: %ld\n&quot;,</code></td><td>Child নিজের PID এবং তার parent-এর PID print করার format শুরু করে। %ld দিয়ে long integer দেখায়; \n নতুন লাইন দেয়। শেষের comma বোঝায় function-এর argument পরের লাইনেও আছে।</td></tr><tr><td>11</td><td><code>               (long)getpid(), (long)getppid());</code></td><td>getpid() child-এর নিজের PID দেয়; getppid() তার parent-এর PID দেয়। (long) দিয়ে মানগুলোকে %ld-এর উপযোগী type-এ নেওয়া হয়েছে। ); দিয়ে আগের লাইনে শুরু হওয়া printf শেষ হয়।</td></tr><tr><td>12</td><td><code>        for (int i = 6; i &lt;= 10; i++) printf(&quot;Child: %d\n&quot;, i);</code></td><td>শুরুতে i=6; i&lt;=10 সত্য থাকা পর্যন্ত loop চলে; প্রতিবার i++ দিয়ে ১ বাড়ে। printf প্রতিটি সংখ্যা print করে। ফলে child 6, 7, 8, 9, 10 print করে। %d হলো int-এর format। এখানে loop-এর body একটি statement বলে আলাদা { } লাগেনি।</td></tr><tr><td>13</td><td><code>        return 0;</code></td><td>Child main() থেকে success status 0 নিয়ে বের হয়। এই লাইন গুরুত্বপূর্ণ: child আর নিচের parent-এর code চালায় না। return-এর সময় standard output flush হয়।</td></tr><tr><td>14</td><td><code>    }</code></td><td>Child-এর if block শেষ।</td></tr><tr><td>15</td><td><code>    printf(&quot;Parent PID: %ld, Child PID: %ld\n&quot;,</code></td><td>এই জায়গায় শুধু parent পৌঁছায়। Parent নিজের PID ও child-এর PID print করার format শুরু করে।</td></tr><tr><td>16</td><td><code>           (long)getpid(), (long)child);</code></td><td>Parent-এর getpid() তার নিজের PID দেয়। Parent-এর child variable-এ fork() থেকে পাওয়া আসল child PID আছে। তাই এখানে child variable print করা হয়েছে; getpid() দিয়ে child PID পাওয়া যেত না।</td></tr><tr><td>17</td><td><code>    for (int i = 1; i &lt;= 5; i++) printf(&quot;Parent: %d\n&quot;, i);</code></td><td>Parent-এর loop: i=1 থেকে শুরু, i&lt;=5 পর্যন্ত চলে, প্রতিবার i এক বাড়ে। Parent 1, 2, 3, 4, 5 print করে।</td></tr><tr><td>18</td><td><code>    waitpid(child, NULL, 0);</code></td><td>Parent এই নির্দিষ্ট child-এর জন্য অপেক্ষা করে এবং তার exit status সংগ্রহ করে process table-এর entry পরিষ্কার করার সুযোগ দেয়। NULL মানে exit status আলাদা variable-এ রাখতে চাই না। options=0 হওয়ায় child শেষ না হলে waitpid অপেক্ষা করে। Child আগে শেষ হয়ে থাকলে এই call দ্রুত ফিরে আসে।</td></tr><tr><td>19</td><td><code>    return 0;</code></td><td>Child-এর কাজ শেষ হলে parent success status 0 নিয়ে main থেকে বের হয়।</td></tr><tr><td>20</td><td><code>}</code></td><td>main() function-এর body শেষ।</td></tr></tbody></table></div><h3>তোমার screenshot-এর output কী বোঝায়?</h3><pre>--- Parent process---
+Parent process ID: 515
+Child process ID: 516
+
+--- Child process---
+Child process ID: 516
+Parent process ID: 515
+Child process is executing...
+Child process is terminating...
+Child process has terminated.
+Parent process is terminating...</pre><p>এই output-এ parent-এর PID <strong>515</strong>, child-এর PID <strong>516</strong>। Parent ও child দুজন একই সম্পর্ক দেখাচ্ছে। “executing” ও “terminating” হচ্ছে code-এর print করা message; এগুলো OS-এর নিজস্ব notification নয়। “Child process has terminated” parent-এর wait ফেরত আসার পরে print করা হলে বোঝায় child শেষ হয়েছে। Screenshot-এর basic example-এ সংখ্যা নেই, তাই exam-এর জন্য loop দুটো যোগ করতে হবে। উপরের answer code-এ সেই loop আছে।</p><h3>Exam answer code-এর একটি সম্ভাব্য output</h3><pre>Parent PID: 515, Child PID: 516
+Parent: 1
+Parent: 2
+Parent: 3
+Parent: 4
+Parent: 5
+Child PID: 516, Parent PID: 515
+Child: 6
+Child: 7
+Child: 8
+Child: 9
+Child: 10</pre><p>এটি একটি সম্ভাব্য order। Child আগে print করলেও code ভুল নয়। PID-ও প্রতিবার আলাদা হতে পারে।</p><h3>স্যারকে নিজের ভাষায় যেভাবে বলবে</h3><p class="example">“স্যার, প্রথমে fork() দিয়ে একটি child process তৈরি করেছি। Parent-এর কাছে fork child-এর PID return করে, আর child-এর কাছে 0 return করে। তাই child == 0 condition দিয়ে child-এর কাজ আলাদা করেছি। Child নিজের PID ও parent-এর PID দেখায় এবং 6 থেকে 10 print করে। তারপর return করে, যাতে parent-এর অংশে না যায়। Parent নিজের PID এবং fork থেকে পাওয়া child PID দেখায়, 1 থেকে 5 print করে, তারপর waitpid দিয়ে child-এর termination-এর জন্য অপেক্ষা করে। কোন process আগে print করবে সেটা scheduler ঠিক করে।”</p><h3>Viva প্রশ্ন ও সহজ উত্তর</h3><details class="viva" open><summary>1. Process কী?</summary><p>Execution-এ থাকা একটি program-কে process বলে। প্রতিটি process-এর নিজস্ব PID ও execution state থাকে।</p></details><details class="viva" open><summary>2. fork() কী করে?</summary><p>বর্তমান process থেকে একটি নতুন child process তৈরি করে। সফলভাবে একবার fork হলে এই program-এ মোট দুইটি process হয়—একটি parent, একটি child।</p></details><details class="viva" open><summary>3. fork() কয়টি value return করে?</summary><p>প্রতিটি process-এ একটি করে return value পাওয়া যায়: parent-এ child-এর positive PID, child-এ 0। Failure হলে caller-এ −1 আসে এবং কোনো child তৈরি হয় না।</p></details><details class="viva" open><summary>4. Child-এর PID কি 0?</summary><p>না। Child-এর বাস্তব PID positive। শুধু child process-এর ভেতরে fork()-এর return value 0 হয়। বাস্তব PID জানতে getpid() লাগে।</p></details><details class="viva" open><summary>5. getpid() ও getppid()-এর পার্থক্য কী?</summary><p>getpid() caller-এর নিজের PID দেয়; getppid() caller-এর parent-এর PID দেয়। Child-এর getppid() সাধারণত এই program-এর parent-এর getpid()-এর সমান থাকে, যতক্ষণ original parent alive থাকে।</p></details><details class="viva" open><summary>6. Parent কেন child variable print করে?</summary><p>কারণ parent-এর fork() return value হলো তৈরি হওয়া child-এর PID। Parent-এর getpid() দিলে parent-এর নিজের PID আসবে।</p></details><details class="viva" open><summary>7. fork()-এর পরে কোন process আগে চলবে?</summary><p>নির্দিষ্ট নয়। OS scheduler ঠিক করে। তাই parent বা child যেকোনোটি আগে print করতে পারে এবং output interleave-ও হতে পারে।</p></details><details class="viva" open><summary>8. waitpid(child, NULL, 0) কেন?</summary><p>Parent তার নির্দিষ্ট child শেষ হওয়া পর্যন্ত অপেক্ষা করে এবং child-কে reap করে। এতে সাধারণ সফল execution-এ child-এর zombie entry থেকে যায় না।</p></details><details class="viva" open><summary>9. wait() ও waitpid()-এর পার্থক্য কী?</summary><p>wait(NULL) যেকোনো একটি child শেষ হওয়ার জন্য অপেক্ষা করে। waitpid(child, NULL, 0) এখানে নির্দিষ্ট PID-এর child-এর জন্য অপেক্ষা করে। এই program-এ child একটি, তাই সাধারণ সফল execution-এ দুটিই ব্যবহার করা যায়।</p></details><details class="viva" open><summary>10. waitpid() থাকলেই কি parent-এর print আগে হবে?</summary><p>না। এই code-এ waitpid() parent-এর print-এর পরে আছে। Child আগে print করতে পারে। যদি child-এর print শেষ হওয়ার পরে parent-এর print চাই, parent-এর printf-এর আগে waitpid() বসাতে হবে।</p></details><details class="viva" open><summary>11. Child-এর return 0 বাদ দিলে কী হবে?</summary><p>Child নিচের parent-এর code-ও চালিয়ে ফেলবে। তখন ভুলভাবে Parent label দিয়ে নিজের PID এবং child variable-এর 0 print করবে; 1–5-ও print করবে। তাই এই code-এর structure-এ return জরুরি।</p></details><details class="viva" open><summary>12. Zombie ও orphan কী?</summary><p>Zombie হলো শেষ হয়ে যাওয়া child যার termination status parent এখনো সংগ্রহ করেনি। Orphan হলো এমন running child যার parent আগে শেষ হয়েছে; OS সেটিকে উপযুক্ত reaper process-এর অধীনে দেয়।</p></details><details class="viva" open><summary>13. Parent ও child কি একই variable share করে?</summary><p>সাধারণ variable-এর address space আলাদা। fork-এর সময় একই মান দিয়ে শুরু হলেও পরে একটির পরিবর্তন অন্যটিতে যায় না। Shared memory আলাদা করে ব্যবস্থা করলে share করা যায়।</p></details><details class="viva" open><summary>14. fork() কি program আবার main থেকে শুরু করে?</summary><p>না। Parent এবং child দুজনই fork() call-এর পর থেকে execution চালায়।</p></details><details class="viva" open><summary>15. pid_t, %ld এবং (long) কেন?</summary><p>pid_t process ID রাখার type। এখানে (long) cast করার ফলে printf-এর %ld format-এর সঙ্গে type মিলে যায়।</p></details><details class="viva" open><summary>16. return 0 ও return 1-এর মানে কী?</summary><p>main থেকে 0 ফেরত দেওয়া success বোঝায়। Nonzero status, যেমন 1, failure বোঝাতে ব্যবহার করা হয়।</p></details><details class="viva" open><summary>17. Windows terminal-এ fork code কেন চলে না?</summary><p>Native Windows API-তে POSIX fork() নেই। Linux বা WSL-এর Linux environment-এ GCC দিয়ে compile ও run করতে হবে।</p></details><details class="viva" open><summary>18. PID কি প্রতিবার একই থাকবে?</summary><p>না। OS PID assign করে, তাই run ভেদে PID বদলাতে পারে। Sample PID মুখস্থ করার দরকার নেই।</p></details><details class="viva" open><summary>19. এই প্রশ্নে exam-এ কী অবশ্যই দেখাব?</summary><p>একটি child তৈরি করা, parent ও child PID print করা, parent থেকে 1–5 এবং child থেকে 6–10 print করা। Error check এবং parent-এর wait ভালো practice।</p></details><h3>Exam-এ করার ধাপ</h3><ol><li>Header লেখো: stdio.h, unistd.h, sys/wait.h। এই solution-এ stdlib.h ব্যবহার হয়নি।</li><li>fork করো; negative হলে error handle করো।</li><li>Child condition-এ PID ও 6–10 print করে return করো।</li><li>Parent অংশে PID ও 1–5 print করে waitpid দাও।</li><li>Linux/WSL-এ compile ও run করো।</li></ol><pre>gcc -std=c11 -Wall -Wextra fork-one.c -o fork-one
+./fork-one</pre><p><strong>নিজে যাচাই:</strong> একটি child হয়েছে? PID সম্পর্ক ঠিক আছে? Parent 1–5 এবং child 6–10 দেখিয়েছে? Child শুধু নিজের অংশ চালিয়েছে? Parent child-এর জন্য wait করেছে?</p><a href="#ct1-q1">↑ মূল প্রশ্ন ও সম্পূর্ণ code-এ ফিরে যাও</a></section></main><footer>OS Lab Study Guide · Both attached CT papers included</footer><script>async function copyCode(button){const text=button.closest('.codebar').nextElementSibling.textContent;try{await navigator.clipboard.writeText(text);button.textContent='Copied!';setTimeout(()=>button.textContent='Copy code',1600)}catch(e){const area=document.createElement('textarea');area.value=text;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();button.textContent='Copied!';setTimeout(()=>button.textContent='Copy code',1600)}}</script></body></html>
